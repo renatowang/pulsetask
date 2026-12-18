@@ -1,32 +1,36 @@
-# PulseTask Cloud — Multi-List Calendar, Task Queue & Supabase RBAC
+# PulseTask Nuvem — Calendário, Fila de Tarefas e Controle de Acesso
 
-A cloud-synced, multi-page task and deadline web app backed by **Supabase Auth**, **Postgres Row-Level Security (RLS)**, and a Supabase Edge Function (`manage-users`).
+Aplicativo web multipágina de listas de tarefas e prazos com **Supabase Auth**, **Postgres Row-Level Security (RLS)**, modo **offline-first** com sincronização automática e interface em **Português (Brasil)**.
 
-## Architecture
-- **Supabase Project**: `pulsetask` (`mvkrkfcqfxbmqcdjwbbt`, region `sa-east-1`)
-- **Database Tables** (`public`):
-  - `access_profiles` — Reusable permission profiles (visibility scope + 9 action rights)
-  - `app_users` — Reporting hierarchy linked 1:1 to `auth.users`
-  - `task_lists` — Unlimited named Task Lists / Projects
-  - `access_profile_list_rights` — Per-Task-List access matrix (`none`, `read`, `write`) enforced in Postgres RLS
-  - `tasks` — Tasks scoped to a Task List and Assigned User with urgency 1–5 and deadlines
-  - `user_preferences` — Per-user workspace settings
-- **Edge Function**: `manage-users` (authenticated Admin/Manager user creation, updates, deletion, and demo reset via server-side `service_role` key).
-- **Frontend**: Pure HTML/CSS/JS using only the public Supabase publishable key (`supabase-client.js`), plus an offline-first snapshot cache, coalescing sync outbox, and app-shell Service Worker (`sw.js`).
+## Publicação no GitHub Pages
+Este repositório já está configurado para hospedagem estática em subcaminho (ex.: `https://renatowang.github.io/pulsetask/`):
+1. Acesse **Settings → Pages** no repositório do GitHub.
+2. Em **Build and deployment → Source**, selecione **Deploy from a branch**.
+3. Escolha a branch **`main`** e a pasta **`/ (root)`**, depois clique em **Save**.
+4. Em poucos segundos, o app ficará online em `https://renatowang.github.io/pulsetask/`.
 
-## Offline Support
-- When already signed in, PulseTask caches your workspace snapshot locally and registers `sw.js` for app-shell availability.
-- If the internet drops, you can continue creating, editing, escalating urgency, completing, and deleting tasks (plus updating preferences).
-- Changes are tagged `Pending Sync`, persist across offline page reloads, and automatically flush to Supabase Postgres when connectivity returns.
+*(Opcional: caso use cadastro de novos usuários com confirmação por e-mail, adicione `https://renatowang.github.io/pulsetask/` em **Authentication → URL Configuration** no painel do Supabase.)*
 
-## Demo Accounts (Password: `123456`)
-- `alex@pulsetask.app` — **Administrator** (All users, Read & Write on all 4 lists)
-- `maya@pulsetask.app` — **Team Manager** (Self & subordinates; Read-Only on *Executive & Planning*)
-- `liam@pulsetask.app` — **Contributor** (Own tasks only; *Executive & Planning* hidden, *Client Operations* Read-Only, no delete)
-- `clara@pulsetask.app` — **Viewer (Read-Only)** (All users, Read-Only across all lists)
+## Arquitetura
+- **Projeto Supabase**: `pulsetask` (`mvkrkfcqfxbmqcdjwbbt`, região `sa-east-1`)
+- **Tabelas Postgres** (`public`):
+  - `access_profiles` — Perfis de acesso reutilizáveis (escopo de visibilidade + 9 permissões)
+  - `app_users` — Hierarquia de usuários vinculada 1:1 ao `auth.users`
+  - `task_lists` — Listas de tarefas / projetos ilimitados
+  - `access_profile_list_rights` — Matriz de permissões por lista (`none`, `read`, `write`) aplicada via RLS
+  - `tasks` — Tarefas vinculadas a uma lista e responsável, com urgência `1–5` e prazos
+  - `user_preferences` — Preferências por usuário
+- **Edge Function**: `manage-users` (gestão autenticada de usuários sem expor a `service_role` key).
+- **Frontend**: HTML/CSS/JS puro com chave pública `publishable` (`supabase-client.js`), cache offline + fila de sincronização (`app.js`) e Service Worker compatível com subcaminho (`sw.js`).
 
-## Running Locally
+## Contas Demo (Senha: `123456`)
+- `alex@pulsetask.app` — **Administrador** (Todos os usuários, Leitura e Escrita em todas as listas)
+- `maya@pulsetask.app` — **Gestor de Equipe** (Próprias e subordinados; Somente Leitura em *Executivo e Planejamento*)
+- `liam@pulsetask.app` — **Colaborador** (Somente próprias; *Executivo e Planejamento* oculta, *Operações com Clientes* Somente Leitura, sem exclusão)
+- `clara@pulsetask.app` — **Visualizador (Somente Leitura)** (Todos os usuários em modo somente leitura)
+
+## Executar Localmente
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\serve.ps1
 ```
-Then visit `http://localhost:8765/`.
+Acesse `http://localhost:8765/`.
