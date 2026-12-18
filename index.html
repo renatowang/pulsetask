@@ -1,0 +1,878 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PulseTask — Calendário, Fila de Tarefas e Controle de Acesso</title>
+  <meta name="description" content="Gerencie listas de tarefas sincronizadas na nuvem com calendário, escalonamento de urgência, hierarquia de usuários e perfis de acesso." />
+  <link rel="stylesheet" href="styles.css" />
+  <script defer src="supabase-client.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Ir para o conteúdo principal</a>
+
+  <!-- ======================================================================
+       PÁGINA 1: LOGIN / CADASTRO (#/login)
+       ====================================================================== -->
+  <div id="login-view" class="login-page hidden">
+    <main class="login-shell" aria-labelledby="login-heading">
+      <div class="login-card">
+        <div class="login-brand">
+          <div class="brand-mark brand-mark-lg" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" />
+            </svg>
+          </div>
+          <div>
+            <h1 id="login-heading" class="login-title">PulseTask Nuvem</h1>
+            <p class="login-subtitle">Supabase Auth · Prazos, Listas e Controle de Acesso</p>
+          </div>
+        </div>
+
+        <div class="auth-mode-tabs" role="tablist" aria-label="Modo de autenticação">
+          <button type="button" class="auth-tab active" role="tab" aria-selected="true" id="tab-signin" data-auth-mode="signin">Entrar</button>
+          <button type="button" class="auth-tab" role="tab" aria-selected="false" id="tab-signup" data-auth-mode="signup">Criar Conta</button>
+        </div>
+
+        <form id="login-form" novalidate>
+          <div class="form-group hidden" id="signup-name-group">
+            <label for="login-fullname">Nome Completo</label>
+            <input type="text" id="login-fullname" name="fullname" autocomplete="name" placeholder="ex.: Mariana Souza" />
+          </div>
+
+          <div class="form-group">
+            <label for="login-email">E-mail ou Usuário</label>
+            <input
+              type="text"
+              id="login-email"
+              name="email"
+              required
+              autocomplete="username"
+              placeholder="ex.: alex@pulsetask.app ou alex"
+            />
+          </div>
+
+          <div class="form-group">
+            <label for="login-password">Senha</label>
+            <input
+              type="password"
+              id="login-password"
+              name="password"
+              required
+              autocomplete="current-password"
+              placeholder="Senha demo: 123456"
+            />
+          </div>
+
+          <p class="field-error" id="login-error" role="alert" aria-live="assertive"></p>
+          <p class="field-success hidden" id="login-success" role="status" aria-live="polite"></p>
+
+          <button type="submit" class="btn btn-primary btn-full" id="btn-login-submit">
+            Entrar
+          </button>
+        </form>
+
+        <div class="demo-accounts-section">
+          <div class="demo-divider"><span>Acesso rápido com contas demo (senha: 123456)</span></div>
+          <div class="demo-accounts-grid" id="demo-accounts-grid"></div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- ======================================================================
+       ESTRUTURA AUTENTICADA
+       ====================================================================== -->
+  <div id="app-shell" class="app-shell hidden">
+    <header class="app-header">
+      <div class="container header-inner">
+        <div class="header-left">
+          <a href="#/calendar" class="brand brand-link">
+            <div class="brand-mark" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" />
+              </svg>
+            </div>
+            <span class="brand-name-stack">
+              <span class="brand-title">PulseTask</span>
+              <span class="brand-subtitle sync-pill" id="sync-status-label">Nuvem Supabase</span>
+            </span>
+          </a>
+
+          <nav class="primary-nav" aria-label="Navegação principal">
+            <a href="#/calendar" class="nav-link" data-route="calendar">
+              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+                <line x1="16" y1="2" x2="16" y2="6" />
+                <line x1="8" y1="2" x2="8" y2="6" />
+                <line x1="3" y1="10" x2="21" y2="10" />
+              </svg>
+              <span>Calendário</span>
+            </a>
+            <a href="#/tasks" class="nav-link" data-route="tasks">
+              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="8" y1="6" x2="21" y2="6" />
+                <line x1="8" y1="12" x2="21" y2="12" />
+                <line x1="8" y1="18" x2="21" y2="18" />
+                <line x1="3" y1="6" x2="3.01" y2="6" />
+                <line x1="3" y1="12" x2="3.01" y2="12" />
+                <line x1="3" y1="18" x2="3.01" y2="18" />
+              </svg>
+              <span>Fila de Tarefas</span>
+              <span class="nav-count-badge" id="nav-active-count">0</span>
+            </a>
+            <a href="#/configurations" class="nav-link" data-route="configurations">
+              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="3" />
+                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+              </svg>
+              <span>Configurações</span>
+            </a>
+          </nav>
+        </div>
+
+        <div class="header-actions">
+          <div class="user-session-chip" id="header-user-chip"></div>
+          <button type="button" id="btn-sync-now" class="btn btn-ghost btn-sm" title="Atualizar dados do Supabase">Sincronizar</button>
+          <button type="button" id="btn-quick-urgent" class="btn btn-urgent btn-sm">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+              <line x1="12" y1="9" x2="12" y2="13" />
+              <line x1="12" y1="17" x2="12.01" y2="17" />
+            </svg>
+            <span>Nova Urgente</span>
+          </button>
+          <button type="button" id="btn-logout" class="btn btn-ghost btn-sm">Sair</button>
+        </div>
+      </div>
+    </header>
+
+    <main id="main-content" class="container main-layout">
+      <!-- Banner de Modo Offline e Sincronização Pendente -->
+      <div id="offline-banner" class="offline-banner hidden" role="status" aria-live="polite">
+        <div class="offline-banner-text">
+          <span class="offline-dot" aria-hidden="true"></span>
+          <span id="offline-banner-message">Você está offline.</span>
+        </div>
+        <button type="button" class="btn btn-primary btn-sm hidden" id="btn-banner-sync">Sincronizar Agora</button>
+      </div>
+
+      <!-- ==================================================================
+           PÁGINA 2: CALENDÁRIO DE TAREFAS (#/calendar)
+           ================================================================== -->
+      <section id="page-calendar" class="page-view hidden" aria-labelledby="calendar-page-heading">
+        <div class="page-hero">
+          <div>
+            <h1 id="calendar-page-heading" class="page-title">Calendário de Tarefas</h1>
+            <p class="page-subtitle" id="calendar-scope-subtitle"></p>
+          </div>
+          <div class="page-hero-actions">
+            <div class="inline-filter-group">
+              <label for="cal-list-filter">Lista de Tarefas</label>
+              <select id="cal-list-filter" class="compact-select"></select>
+            </div>
+            <div class="inline-filter-group">
+              <label for="cal-user-filter">Usuário</label>
+              <select id="cal-user-filter" class="compact-select"></select>
+            </div>
+            <label class="inline-check">
+              <input type="checkbox" id="cal-include-subordinates" checked />
+              <span>Subordinados</span>
+            </label>
+            <button type="button" class="btn btn-primary" id="btn-cal-add-task">
+              + Nova Tarefa
+            </button>
+          </div>
+        </div>
+
+        <!-- Barra de Ação do Dia Selecionado -->
+        <div class="selected-day-bar">
+          <div class="selected-day-info">
+            <span class="selected-day-kicker">Dia Selecionado</span>
+            <strong id="cal-selected-day-label">Hoje</strong>
+            <span class="selected-day-counts" id="cal-selected-day-counts"></span>
+          </div>
+          <div class="selected-day-actions">
+            <button type="button" class="btn btn-primary btn-sm" id="btn-open-day-in-queue">
+              Abrir Dia na Fila de Tarefas &rarr;
+            </button>
+            <button type="button" class="btn btn-ghost btn-sm" id="btn-open-all-in-queue">
+              Ver Todas as Datas na Fila
+            </button>
+          </div>
+        </div>
+
+        <!-- Calendário Mensal em Largura Total -->
+        <div class="panel-card full-calendar-card">
+          <div class="full-cal-toolbar">
+            <div class="full-cal-month-group">
+              <h2 id="calendar-month-label" class="month-heading">Dezembro de 2026</h2>
+              <div class="live-clock" id="live-clock" aria-live="off"></div>
+            </div>
+            <div class="full-cal-controls">
+              <div class="calendar-legend" aria-hidden="true">
+                <span class="legend-item"><i class="dot dot-critical"></i>Urgente / Atrasada</span>
+                <span class="legend-item"><i class="dot dot-high"></i>Alta</span>
+                <span class="legend-item"><i class="dot dot-normal"></i>Normal / Baixa</span>
+                <span class="legend-item"><i class="dot dot-done"></i>Concluída</span>
+              </div>
+              <div class="calendar-nav" role="group" aria-label="Navegação de mês do calendário">
+                <button type="button" class="cal-nav-btn" id="btn-prev-month" aria-label="Mês anterior">&lsaquo;</button>
+                <button type="button" class="cal-today-btn" id="btn-cal-today">Hoje</button>
+                <button type="button" class="cal-nav-btn" id="btn-next-month" aria-label="Próximo mês">&rsaquo;</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="full-cal-weekdays" aria-hidden="true">
+            <span>Domingo</span>
+            <span>Segunda</span>
+            <span>Terça</span>
+            <span>Quarta</span>
+            <span>Quinta</span>
+            <span>Sexta</span>
+            <span>Sábado</span>
+          </div>
+
+          <div class="full-cal-grid" id="calendar-grid" role="grid" aria-labelledby="calendar-month-label"></div>
+        </div>
+      </section>
+
+      <!-- ==================================================================
+           PÁGINA 3: FILA DE TAREFAS (#/tasks)
+           ================================================================== -->
+      <section id="page-tasks" class="page-view hidden" aria-labelledby="tasks-page-heading">
+        <div class="page-hero">
+          <div>
+            <h1 id="tasks-page-heading" class="page-title">Fila de Tarefas</h1>
+            <p class="page-subtitle" id="queue-scope-subtitle"></p>
+          </div>
+          <div class="page-hero-actions">
+            <button type="button" class="btn btn-primary" id="btn-open-add-modal">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="12" y1="5" x2="12" y2="19" />
+                <line x1="5" y1="12" x2="19" y2="12" />
+              </svg>
+              <span>Nova Tarefa</span>
+            </button>
+            <a href="#/calendar" class="btn btn-ghost">Escolher Data no Calendário</a>
+            <button type="button" class="btn btn-ghost btn-sm" id="btn-clear-completed">Limpar Concluídas</button>
+          </div>
+        </div>
+
+        <!-- Barra de Seleção de Listas de Tarefas -->
+        <div class="task-lists-bar" id="queue-lists-bar" role="group" aria-label="Filtrar por lista de tarefas"></div>
+
+        <!-- Banner da Lista Selecionada / Nível de Acesso -->
+        <div class="active-list-banner hidden" id="active-list-banner"></div>
+
+        <!-- Cartões de Resumo (KPIs) -->
+        <div class="stats-grid" aria-label="Indicadores de tarefas">
+          <button type="button" class="stat-card stat-critical" data-stat-filter="urgent" aria-pressed="false">
+            <span class="stat-label">Urgentes e Críticas</span>
+            <span class="stat-value" id="stat-urgent">0</span>
+            <span class="stat-hint">Níveis 4–5 na visão</span>
+          </button>
+          <button type="button" class="stat-card stat-overdue" data-stat-filter="overdue" aria-pressed="false">
+            <span class="stat-label">Atrasadas</span>
+            <span class="stat-value" id="stat-overdue">0</span>
+            <span class="stat-hint">Prazo vencido</span>
+          </button>
+          <button type="button" class="stat-card stat-today" data-stat-filter="active" aria-pressed="false">
+            <span class="stat-label" id="stat-day-label">Ativas Hoje</span>
+            <span class="stat-value" id="stat-day-count">0</span>
+            <span class="stat-hint" id="stat-day-hint">Exibindo dia selecionado</span>
+          </button>
+          <button type="button" class="stat-card stat-completed" data-stat-filter="completed" aria-pressed="false">
+            <span class="stat-label">Concluídas</span>
+            <span class="stat-value" id="stat-completed">0</span>
+            <span class="stat-hint">Finalizadas na visão</span>
+          </button>
+        </div>
+
+        <!-- Barra de Controles da Fila -->
+        <div class="list-toolbar">
+          <div class="queue-date-user-bar">
+            <div class="day-stepper" role="group" aria-label="Navegação por dia">
+              <button type="button" class="cal-nav-btn" id="btn-queue-prev-day" aria-label="Dia anterior">&lsaquo;</button>
+              <button type="button" class="cal-today-btn" id="btn-queue-today">Hoje</button>
+              <button type="button" class="cal-nav-btn" id="btn-queue-next-day" aria-label="Próximo dia">&rsaquo;</button>
+              <div class="date-mode-toggle date-mode-inline" role="group" aria-label="Modo de período">
+                <button type="button" class="mode-pill active" id="btn-mode-day" aria-pressed="true">Dia Selecionado</button>
+                <button type="button" class="mode-pill" id="btn-mode-all" aria-pressed="false">Todas as Datas</button>
+              </div>
+            </div>
+
+            <div class="queue-user-scope">
+              <div class="inline-filter-group">
+                <label for="queue-user-filter">Usuário</label>
+                <select id="queue-user-filter" class="compact-select"></select>
+              </div>
+              <label class="inline-check">
+                <input type="checkbox" id="queue-include-subordinates" checked />
+                <span>Subordinados</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="filter-bar" role="tablist" aria-label="Filtrar tarefas por status">
+            <button type="button" class="filter-tab active" role="tab" aria-selected="true" data-filter="active">Ativas</button>
+            <button type="button" class="filter-tab" role="tab" aria-selected="false" data-filter="urgent">Urgentes e Críticas</button>
+            <button type="button" class="filter-tab" role="tab" aria-selected="false" data-filter="overdue">Atrasadas</button>
+            <button type="button" class="filter-tab" role="tab" aria-selected="false" data-filter="completed">Concluídas</button>
+            <button type="button" class="filter-tab" role="tab" aria-selected="false" data-filter="all">Todas</button>
+          </div>
+
+          <div class="controls-row">
+            <div class="search-field">
+              <label for="search-input" class="sr-only">Buscar tarefas</label>
+              <svg class="search-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <circle cx="11" cy="11" r="8" />
+                <line x1="21" y1="21" x2="16.65" y2="16.65" />
+              </svg>
+              <input type="search" id="search-input" placeholder="Buscar por título, notas, lista, usuário ou categoria..." autocomplete="off" />
+            </div>
+
+            <div class="sort-field">
+              <label for="sort-select">Ordenar por</label>
+              <select id="sort-select">
+                <option value="smart">Inteligente (Urgência &rarr; Prazo)</option>
+                <option value="deadline">Prazo (Mais Próximo)</option>
+                <option value="urgency">Urgência (Maior Primeiro)</option>
+                <option value="newest">Adicionadas Recentemente</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="results-meta" id="results-meta" aria-live="polite"></div>
+
+        <ul class="task-list" id="task-list" aria-label="Tarefas"></ul>
+
+        <div class="empty-state hidden" id="empty-state">
+          <div class="empty-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+              <line x1="16" y1="2" x2="16" y2="6" />
+              <line x1="8" y1="2" x2="8" y2="6" />
+              <line x1="3" y1="10" x2="21" y2="10" />
+            </svg>
+          </div>
+          <h2 id="empty-title">Nenhuma tarefa agendada para esta visão</h2>
+          <p id="empty-description">Adicione uma tarefa para este dia ou visualize todas as datas agendadas.</p>
+          <div class="empty-actions">
+            <button type="button" class="btn btn-primary" id="btn-empty-add">Nova Tarefa para o Dia</button>
+            <button type="button" class="btn btn-ghost" id="btn-empty-action">Mostrar Todas as Datas</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================================================================
+           PÁGINA 4: CONFIGURAÇÕES (#/configurations)
+           ================================================================== -->
+      <section id="page-configurations" class="page-view hidden" aria-labelledby="config-page-heading">
+        <div class="page-hero">
+          <div>
+            <h1 id="config-page-heading" class="page-title">Configurações</h1>
+            <p class="page-subtitle">Gerencie Usuários, Listas de Tarefas, Perfis de Acesso e Preferências de Sincronização.</p>
+          </div>
+        </div>
+
+        <!-- Resumo das Permissões do Usuário Logado -->
+        <div class="rights-banner" id="rights-banner" aria-label="Resumo do perfil de acesso do usuário atual"></div>
+
+        <!-- Sub-abas de Configurações -->
+        <div class="config-tabs" role="tablist" aria-label="Seções de configuração">
+          <button type="button" class="config-tab active" role="tab" aria-selected="true" data-config-tab="users">Hierarquia de Usuários</button>
+          <button type="button" class="config-tab" role="tab" aria-selected="false" data-config-tab="lists">Listas de Tarefas</button>
+          <button type="button" class="config-tab" role="tab" aria-selected="false" data-config-tab="profiles">Perfis de Acesso e Permissões</button>
+          <button type="button" class="config-tab" role="tab" aria-selected="false" data-config-tab="preferences">Preferências do Espaço</button>
+        </div>
+
+        <!-- Aba 1: Hierarquia de Usuários -->
+        <div id="config-panel-users" class="config-panel panel-card" role="tabpanel">
+          <div class="panel-header">
+            <div>
+              <h2>Hierarquia de Usuários da Organização</h2>
+              <p class="panel-caption">Gerencie contas do Supabase Auth, linhas de reporte e Perfis de Acesso atribuídos.</p>
+            </div>
+            <button type="button" class="btn btn-primary" id="btn-open-user-modal">+ Novo Usuário</button>
+          </div>
+          <div class="access-readonly-notice hidden" id="users-readonly-notice" role="status">
+            Seu Perfil de Acesso atual não permite gerenciar usuários. Fale com um Administrador ou Gestor de Equipe.
+          </div>
+          <div class="hierarchy-tree-wrap" id="user-tree" role="tree" aria-label="Hierarquia de usuários da organização"></div>
+        </div>
+
+        <!-- Aba 2: Listas de Tarefas -->
+        <div id="config-panel-lists" class="config-panel panel-card hidden" role="tabpanel">
+          <div class="panel-header">
+            <div>
+              <h2>Listas de Tarefas e Projetos</h2>
+              <p class="panel-caption">Crie listas por projeto ou departamento e controle o acesso em cada Perfil de Acesso.</p>
+            </div>
+            <button type="button" class="btn btn-primary" id="btn-open-list-modal">+ Nova Lista</button>
+          </div>
+          <div class="access-readonly-notice hidden" id="lists-readonly-notice" role="status">
+            Seu Perfil de Acesso atual não permite criar ou editar Listas de Tarefas.
+          </div>
+          <ul class="managed-lists-grid" id="managed-lists-grid" aria-label="Listas de tarefas"></ul>
+        </div>
+
+        <!-- Aba 3: Perfis de Acesso e Permissões por Lista -->
+        <div id="config-panel-profiles" class="config-panel panel-card hidden" role="tabpanel">
+          <div class="panel-header">
+            <div>
+              <h2>Perfis de Acesso e Permissões por Lista</h2>
+              <p class="panel-caption">Aplicadas no banco de dados via Row-Level Security (RLS) do Postgres.</p>
+            </div>
+            <button type="button" class="btn btn-primary" id="btn-new-access-profile">+ Novo Perfil de Acesso</button>
+          </div>
+
+          <div class="access-readonly-notice hidden" id="access-readonly-notice" role="status">
+            Seu Perfil de Acesso atual é somente leitura para estas configurações. Entre como Administrador para criar ou editar Perfis de Acesso.
+          </div>
+
+          <div class="access-layout">
+            <div class="access-list-col">
+              <h3>Perfis Definidos</h3>
+              <ul class="access-profile-list" id="access-profile-list" aria-label="Perfis de acesso"></ul>
+            </div>
+
+            <form class="access-editor-col" id="access-profile-form" novalidate>
+              <h3 id="access-editor-heading">Editar Perfil de Acesso</h3>
+              <input type="hidden" id="ap-id" />
+
+              <div class="form-group">
+                <label for="ap-name">Nome do Perfil <span class="required-mark" aria-hidden="true">*</span></label>
+                <input type="text" id="ap-name" required maxlength="50" placeholder="ex.: Plantonista de Incidentes" />
+                <p class="field-error" id="ap-name-error" role="alert"></p>
+              </div>
+
+              <div class="form-group">
+                <label for="ap-description">Descrição</label>
+                <input type="text" id="ap-description" maxlength="140" placeholder="Resumo curto deste nível de acesso" />
+              </div>
+
+              <div class="form-row-2">
+                <div class="form-group">
+                  <label for="ap-scope">Escopo de Visibilidade de Usuários</label>
+                  <select id="ap-scope">
+                    <option value="all">Toda a Organização (Todos os Usuários)</option>
+                    <option value="subtree">Próprias e Subordinados</option>
+                    <option value="self">Somente Próprias Tarefas</option>
+                  </select>
+                </div>
+
+                <div class="form-group">
+                  <label for="ap-color">Cor do Selo</label>
+                  <select id="ap-color">
+                    <option value="#7c3aed">Violeta</option>
+                    <option value="#1d4ed8">Azul</option>
+                    <option value="#0f766e">Verde-Petróleo</option>
+                    <option value="#475569">Cinza Ardósia</option>
+                    <option value="#b45309">Âmbar</option>
+                    <option value="#be123c">Carmesim</option>
+                  </select>
+                </div>
+              </div>
+
+              <fieldset class="form-group urgency-fieldset">
+                <legend>Permissões Globais de Ação</legend>
+                <div class="permissions-grid">
+                  <label class="perm-check"><input type="checkbox" id="perm-create" /> <span>Criar novas tarefas</span></label>
+                  <label class="perm-check"><input type="checkbox" id="perm-assign" /> <span>Atribuir tarefas a outros</span></label>
+                  <label class="perm-check"><input type="checkbox" id="perm-edit" /> <span>Editar detalhes da tarefa</span></label>
+                  <label class="perm-check"><input type="checkbox" id="perm-escalate" /> <span>Escalar / reduzir urgência</span></label>
+                  <label class="perm-check"><input type="checkbox" id="perm-complete" /> <span>Concluir / reabrir tarefas</span></label>
+                  <label class="perm-check"><input type="checkbox" id="perm-delete" /> <span>Excluir tarefas e limpar concluídas</span></label>
+                  <label class="perm-check"><input type="checkbox" id="perm-lists" /> <span>Gerenciar listas de tarefas</span></label>
+                  <label class="perm-check"><input type="checkbox" id="perm-users" /> <span>Gerenciar hierarquia de usuários</span></label>
+                  <label class="perm-check"><input type="checkbox" id="perm-profiles" /> <span>Gerenciar perfis de acesso</span></label>
+                </div>
+              </fieldset>
+
+              <fieldset class="form-group urgency-fieldset">
+                <legend>Permissões por Lista de Tarefas</legend>
+                <p class="panel-caption list-rights-hint">Defina se usuários com este perfil têm Sem Acesso (Oculta), Somente Leitura ou Leitura e Escrita em cada Lista.</p>
+                <div class="list-rights-matrix" id="ap-list-rights-matrix"></div>
+              </fieldset>
+
+              <div class="modal-footer modal-footer-split" id="ap-editor-actions">
+                <button type="button" class="btn btn-urgent-outline btn-sm" id="btn-delete-access-profile">Excluir Perfil</button>
+                <button type="submit" class="btn btn-primary" id="btn-save-access-profile">Salvar Permissões do Perfil</button>
+              </div>
+            </form>
+          </div>
+        </div>
+
+        <!-- Aba 4: Preferências do Espaço -->
+        <div id="config-panel-preferences" class="config-panel panel-card hidden" role="tabpanel">
+          <div class="panel-header">
+            <div>
+              <h2>Preferências do Espaço e Sincronização</h2>
+              <p class="panel-caption">Salvas por usuário no Supabase Postgres (`public.user_preferences`).</p>
+            </div>
+            <span class="cloud-badge">Conectado: pulsetask (sa-east-1)</span>
+          </div>
+
+          <form id="preferences-form" class="prefs-form">
+            <div class="form-row-2">
+              <div class="form-group">
+                <label for="pref-landing-page">Página Inicial Após o Login</label>
+                <select id="pref-landing-page">
+                  <option value="calendar">Calendário de Tarefas</option>
+                  <option value="tasks">Fila de Tarefas</option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label for="pref-default-sort">Ordenação Padrão da Fila</label>
+                <select id="pref-default-sort">
+                  <option value="smart">Inteligente (Urgência &rarr; Prazo)</option>
+                  <option value="deadline">Prazo (Mais Próximo)</option>
+                  <option value="urgency">Urgência (Maior Primeiro)</option>
+                  <option value="newest">Adicionadas Recentemente</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-row-2">
+              <div class="form-group">
+                <label for="pref-default-urgency">Urgência Padrão para Novas Tarefas</label>
+                <select id="pref-default-urgency">
+                  <option value="1">1 · Baixa</option>
+                  <option value="2">2 · Normal</option>
+                  <option value="3">3 · Alta</option>
+                  <option value="4">4 · Urgente</option>
+                  <option value="5">5 · Crítica</option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label for="pref-default-date-mode">Visão Padrão de Data na Fila</label>
+                <select id="pref-default-date-mode">
+                  <option value="day">Dia Selecionado no Calendário</option>
+                  <option value="all">Todas as Datas</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="prefs-actions">
+              <label class="inline-check" style="margin-right: 10px;">
+                <input type="checkbox" id="pref-manual-offline" />
+                <span>Trabalhar Offline (enfileirar alterações localmente até reconectar)</span>
+              </label>
+              <button type="submit" class="btn btn-primary" id="btn-save-prefs">Salvar Preferências na Nuvem</button>
+            </div>
+          </form>
+
+          <div class="danger-zone" id="admin-reset-zone">
+            <div>
+              <h3>Restaurar Dados de Demonstração (Administrador)</h3>
+              <p>Restaura os 6 usuários demo, a hierarquia e as tarefas de exemplo no Supabase.</p>
+            </div>
+            <button type="button" class="btn btn-urgent-outline" id="btn-reset-demo">Restaurar Dados Demo</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ======================================================================
+       MODAIS COMPARTILHADOS (Nova Tarefa, Editar Tarefa, Usuário, Lista)
+       ====================================================================== -->
+  <!-- Modal: Nova Tarefa -->
+  <dialog id="add-dialog" class="modal-dialog" aria-labelledby="add-dialog-title">
+    <form id="task-form" novalidate>
+      <div class="modal-header">
+        <div class="modal-title-group">
+          <h2 id="add-dialog-title">Nova Tarefa</h2>
+          <span id="urgent-mode-badge" class="mode-badge hidden">Modo Urgente</span>
+        </div>
+        <button type="button" class="icon-btn" id="btn-close-add-dialog" aria-label="Fechar janela de nova tarefa">&times;</button>
+      </div>
+
+      <div class="form-group">
+        <label for="task-title">Título da Tarefa <span class="required-mark" aria-hidden="true">*</span></label>
+        <input
+          type="text"
+          id="task-title"
+          name="title"
+          required
+          maxlength="140"
+          placeholder="ex.: Publicar correção urgente do pagamento"
+          autocomplete="off"
+        />
+        <p class="field-error" id="title-error" role="alert" aria-live="assertive"></p>
+      </div>
+
+      <div class="form-row-2">
+        <div class="form-group">
+          <label for="task-list-select">Lista de Tarefas <span class="required-mark" aria-hidden="true">*</span></label>
+          <select id="task-list-select" name="listId"></select>
+        </div>
+
+        <div class="form-group">
+          <label for="task-user">Atribuir ao Usuário</label>
+          <select id="task-user" name="userId"></select>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="task-category">Categoria</label>
+        <select id="task-category" name="category">
+          <option value="Trabalho">Trabalho</option>
+          <option value="Incidente">Incidente / Hotfix</option>
+          <option value="Cliente">Cliente</option>
+          <option value="Pessoal">Pessoal</option>
+          <option value="Planejamento">Planejamento</option>
+        </select>
+      </div>
+
+      <fieldset class="form-group urgency-fieldset">
+        <legend>Nível de Urgência</legend>
+        <div class="urgency-selector">
+          <label class="urgency-option" data-level="1">
+            <input type="radio" name="urgency" value="1" />
+            <span>1 · Baixa</span>
+          </label>
+          <label class="urgency-option" data-level="2">
+            <input type="radio" name="urgency" value="2" checked />
+            <span>2 · Normal</span>
+          </label>
+          <label class="urgency-option" data-level="3">
+            <input type="radio" name="urgency" value="3" />
+            <span>3 · Alta</span>
+          </label>
+          <label class="urgency-option" data-level="4">
+            <input type="radio" name="urgency" value="4" />
+            <span>4 · Urgente</span>
+          </label>
+          <label class="urgency-option" data-level="5">
+            <input type="radio" name="urgency" value="5" />
+            <span>5 · Crítica</span>
+          </label>
+        </div>
+      </fieldset>
+
+      <div class="form-group">
+        <label for="task-deadline">Prazo <span class="required-mark" aria-hidden="true">*</span></label>
+        <input type="datetime-local" id="task-deadline" name="deadline" required />
+        <div class="deadline-presets" role="group" aria-label="Atalhos rápidos de prazo">
+          <button type="button" class="chip-btn" data-preset="selected-day">Dia selecionado 18:00</button>
+          <button type="button" class="chip-btn" data-preset="1h">+1 hora</button>
+          <button type="button" class="chip-btn" data-preset="3h">+3 horas</button>
+          <button type="button" class="chip-btn" data-preset="tomorrow">Amanhã</button>
+          <button type="button" class="chip-btn" data-preset="3d">+3 dias</button>
+        </div>
+        <p class="field-error" id="deadline-error" role="alert" aria-live="assertive"></p>
+      </div>
+
+      <div class="form-group">
+        <label for="task-notes">Observações (opcional)</label>
+        <textarea
+          id="task-notes"
+          name="notes"
+          rows="3"
+          maxlength="400"
+          placeholder="Contexto, links ou próximo passo..."
+        ></textarea>
+      </div>
+
+      <div class="modal-footer modal-footer-split">
+        <button type="button" class="btn btn-urgent-outline" id="btn-add-as-critical" title="Salvar imediatamente com urgência Nível 5 Crítica">
+          Salvar como Crítica (N5)
+        </button>
+        <div class="modal-footer-right">
+          <button type="button" class="btn btn-ghost" id="btn-cancel-add">Cancelar</button>
+          <button type="submit" class="btn btn-primary" id="btn-submit-task">Adicionar Tarefa</button>
+        </div>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Modal: Editar Tarefa -->
+  <dialog id="edit-dialog" class="modal-dialog" aria-labelledby="edit-dialog-title">
+    <form id="edit-form" method="dialog" novalidate>
+      <div class="modal-header">
+        <h2 id="edit-dialog-title">Editar Tarefa</h2>
+        <button type="button" class="icon-btn" id="btn-close-dialog" aria-label="Fechar janela de edição">&times;</button>
+      </div>
+
+      <input type="hidden" id="edit-id" />
+
+      <div class="form-group">
+        <label for="edit-title">Título da Tarefa <span class="required-mark" aria-hidden="true">*</span></label>
+        <input type="text" id="edit-title" required maxlength="140" />
+        <p class="field-error" id="edit-title-error" role="alert"></p>
+      </div>
+
+      <div class="form-row-2">
+        <div class="form-group">
+          <label for="edit-list">Lista de Tarefas</label>
+          <select id="edit-list"></select>
+        </div>
+
+        <div class="form-group">
+          <label for="edit-user">Usuário Responsável</label>
+          <select id="edit-user"></select>
+        </div>
+      </div>
+
+      <div class="form-row-2">
+        <div class="form-group">
+          <label for="edit-urgency">Nível de Urgência</label>
+          <select id="edit-urgency">
+            <option value="1">1 · Baixa</option>
+            <option value="2">2 · Normal</option>
+            <option value="3">3 · Alta</option>
+            <option value="4">4 · Urgente</option>
+            <option value="5">5 · Crítica</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="edit-category">Categoria</label>
+          <select id="edit-category">
+            <option value="Trabalho">Trabalho</option>
+            <option value="Incidente">Incidente / Hotfix</option>
+            <option value="Cliente">Cliente</option>
+            <option value="Pessoal">Pessoal</option>
+            <option value="Planejamento">Planejamento</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="edit-deadline">Prazo <span class="required-mark" aria-hidden="true">*</span></label>
+        <input type="datetime-local" id="edit-deadline" required />
+        <p class="field-error" id="edit-deadline-error" role="alert"></p>
+      </div>
+
+      <div class="form-group">
+        <label for="edit-notes">Observações</label>
+        <textarea id="edit-notes" rows="3" maxlength="400"></textarea>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-ghost" id="btn-cancel-edit">Cancelar</button>
+        <button type="submit" class="btn btn-primary" id="btn-save-edit">Salvar Alterações</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Modal: Novo / Editar Usuário -->
+  <dialog id="user-dialog" class="modal-dialog modal-dialog-sm" aria-labelledby="user-dialog-title">
+    <form id="user-form" novalidate>
+      <div class="modal-header">
+        <h2 id="user-dialog-title">Adicionar Usuário à Hierarquia</h2>
+        <button type="button" class="icon-btn" id="btn-close-user-dialog" aria-label="Fechar janela de usuário">&times;</button>
+      </div>
+
+      <input type="hidden" id="user-edit-id" />
+
+      <div class="form-group">
+        <label for="user-name">Nome Completo <span class="required-mark" aria-hidden="true">*</span></label>
+        <input type="text" id="user-name" required maxlength="60" placeholder="ex.: Lucas Almeida" autocomplete="off" />
+        <p class="field-error" id="user-name-error" role="alert"></p>
+      </div>
+
+      <div class="form-group">
+        <label for="user-email">E-mail de Login <span class="required-mark" aria-hidden="true">*</span></label>
+        <input type="email" id="user-email" required maxlength="80" placeholder="ex.: lucas@pulsetask.app" autocomplete="off" />
+        <p class="field-error" id="user-email-error" role="alert"></p>
+      </div>
+
+      <div class="form-row-2">
+        <div class="form-group">
+          <label for="user-username">Nome de Usuário <span class="required-mark" aria-hidden="true">*</span></label>
+          <input type="text" id="user-username" required maxlength="32" placeholder="ex.: lucas" autocomplete="off" />
+          <p class="field-error" id="user-username-error" role="alert"></p>
+        </div>
+
+        <div class="form-group">
+          <label for="user-password">Senha <span id="user-password-hint">(mín. 6 caracteres)</span></label>
+          <input type="password" id="user-password" maxlength="40" placeholder="ex.: 123456" autocomplete="new-password" />
+          <p class="field-error" id="user-password-error" role="alert"></p>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="user-title">Cargo / Função <span class="required-mark" aria-hidden="true">*</span></label>
+        <input type="text" id="user-title" required maxlength="60" placeholder="ex.: Engenheiro SRE" autocomplete="off" />
+        <p class="field-error" id="user-title-error" role="alert"></p>
+      </div>
+
+      <div class="form-group">
+        <label for="user-access-profile">Perfil de Acesso (Permissões)</label>
+        <select id="user-access-profile"></select>
+      </div>
+
+      <div class="form-group">
+        <label for="user-parent">Reporta a (Gestor na Hierarquia)</label>
+        <select id="user-parent"></select>
+      </div>
+
+      <fieldset class="form-group urgency-fieldset">
+        <legend>Cor do Avatar</legend>
+        <div class="color-swatches">
+          <label class="swatch-option"><input type="radio" name="userColor" value="#1d4ed8" checked /><span style="background:#1d4ed8">Azul</span></label>
+          <label class="swatch-option"><input type="radio" name="userColor" value="#0f766e" /><span style="background:#0f766e">Verde</span></label>
+          <label class="swatch-option"><input type="radio" name="userColor" value="#7c3aed" /><span style="background:#7c3aed">Violeta</span></label>
+          <label class="swatch-option"><input type="radio" name="userColor" value="#b45309" /><span style="background:#b45309">Âmbar</span></label>
+          <label class="swatch-option"><input type="radio" name="userColor" value="#be123c" /><span style="background:#be123c">Rosa</span></label>
+        </div>
+      </fieldset>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-ghost" id="btn-cancel-user">Cancelar</button>
+        <button type="submit" class="btn btn-primary" id="btn-submit-user">Criar Usuário</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Modal: Nova / Editar Lista de Tarefas -->
+  <dialog id="list-dialog" class="modal-dialog modal-dialog-sm" aria-labelledby="list-dialog-title">
+    <form id="list-form" novalidate>
+      <div class="modal-header">
+        <h2 id="list-dialog-title">Criar Lista de Tarefas</h2>
+        <button type="button" class="icon-btn" id="btn-close-list-dialog" aria-label="Fechar janela de lista de tarefas">&times;</button>
+      </div>
+
+      <input type="hidden" id="list-edit-id" />
+
+      <div class="form-group">
+        <label for="list-name">Nome da Lista <span class="required-mark" aria-hidden="true">*</span></label>
+        <input type="text" id="list-name" required maxlength="60" placeholder="ex.: Auditoria de Segurança" autocomplete="off" />
+        <p class="field-error" id="list-name-error" role="alert"></p>
+      </div>
+
+      <div class="form-group">
+        <label for="list-description">Descrição</label>
+        <textarea id="list-description" rows="2" maxlength="160" placeholder="Quais tarefas pertencem a esta lista?"></textarea>
+      </div>
+
+      <fieldset class="form-group urgency-fieldset">
+        <legend>Cor da Lista</legend>
+        <div class="color-swatches">
+          <label class="swatch-option"><input type="radio" name="listColor" value="#dc2626" checked /><span style="background:#dc2626">Vermelho</span></label>
+          <label class="swatch-option"><input type="radio" name="listColor" value="#0369a1" /><span style="background:#0369a1">Azul</span></label>
+          <label class="swatch-option"><input type="radio" name="listColor" value="#7c3aed" /><span style="background:#7c3aed">Violeta</span></label>
+          <label class="swatch-option"><input type="radio" name="listColor" value="#0f766e" /><span style="background:#0f766e">Verde</span></label>
+          <label class="swatch-option"><input type="radio" name="listColor" value="#b45309" /><span style="background:#b45309">Âmbar</span></label>
+        </div>
+      </fieldset>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-ghost" id="btn-cancel-list">Cancelar</button>
+        <button type="submit" class="btn btn-primary" id="btn-submit-list">Criar Lista</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Região de Notificações (Toast) -->
+  <div class="toast-region" id="toast-region" role="status" aria-live="polite" aria-atomic="true"></div>
+</body>
+</html>
