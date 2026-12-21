@@ -31,15 +31,6 @@
     Planejamento: 'Planejamento'
   };
 
-  const DEMO_ACCOUNTS = [
-    { email: 'alex@pulsetask.app', username: 'alex', name: 'Alex Rivera', color: '#1d4ed8', role: 'Administrador', roleColor: '#7c3aed' },
-    { email: 'maya@pulsetask.app', username: 'maya', name: 'Maya Chen', color: '#0f766e', role: 'Gestor de Equipe', roleColor: '#1d4ed8' },
-    { email: 'liam@pulsetask.app', username: 'liam', name: 'Liam Brooks', color: '#7c3aed', role: 'Colaborador', roleColor: '#0f766e' },
-    { email: 'sofia@pulsetask.app', username: 'sofia', name: 'Sofia Patel', color: '#b45309', role: 'Colaborador', roleColor: '#0f766e' },
-    { email: 'daniel@pulsetask.app', username: 'daniel', name: 'Daniel Kim', color: '#be123c', role: 'Gestor de Equipe', roleColor: '#1d4ed8' },
-    { email: 'clara@pulsetask.app', username: 'clara', name: 'Clara Ortiz', color: '#0369a1', role: 'Visualizador', roleColor: '#475569' }
-  ];
-
   function pad(n) {
     return String(n).padStart(2, '0');
   }
@@ -106,7 +97,6 @@
     loginError: document.getElementById('login-error'),
     loginSuccess: document.getElementById('login-success'),
     btnLoginSubmit: document.getElementById('btn-login-submit'),
-    demoAccountsGrid: document.getElementById('demo-accounts-grid'),
 
     // Header
     syncStatusLabel: document.getElementById('sync-status-label'),
@@ -1183,59 +1173,6 @@
     const isSignUp = state.authMode === 'signup';
     els.signupNameGroup.classList.toggle('hidden', !isSignUp);
     els.btnLoginSubmit.textContent = isSignUp ? 'Criar Conta' : 'Entrar';
-
-    els.demoAccountsGrid.innerHTML = '';
-    const frag = document.createDocumentFragment();
-
-    DEMO_ACCOUNTS.forEach((demo) => {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'demo-account-btn';
-      btn.setAttribute('aria-label', `Entrar rapidamente como ${demo.name}, ${demo.role}`);
-
-      const av = document.createElement('span');
-      av.className = 'user-avatar';
-      av.style.backgroundColor = demo.color;
-      av.textContent = getInitials(demo.name);
-      av.setAttribute('aria-hidden', 'true');
-
-      const info = document.createElement('span');
-      info.className = 'demo-account-info';
-
-      const nm = document.createElement('span');
-      nm.className = 'demo-account-name';
-      nm.textContent = demo.name;
-
-      const meta = document.createElement('span');
-      meta.className = 'demo-account-meta';
-
-      const handle = document.createElement('span');
-      handle.textContent = `@${demo.username}`;
-
-      const pill = document.createElement('span');
-      pill.className = 'access-pill';
-      pill.style.backgroundColor = demo.roleColor;
-      pill.textContent = demo.role;
-
-      meta.appendChild(handle);
-      meta.appendChild(pill);
-      info.appendChild(nm);
-      info.appendChild(meta);
-
-      btn.appendChild(av);
-      btn.appendChild(info);
-
-      btn.addEventListener('click', () => {
-        state.authMode = 'signin';
-        els.loginEmail.value = demo.email;
-        els.loginPassword.value = '123456';
-        loginWithEmailPassword(demo.email, '123456');
-      });
-
-      frag.appendChild(btn);
-    });
-
-    els.demoAccountsGrid.appendChild(frag);
   }
 
   /* ---------- Renderização Cabeçalho ---------- */

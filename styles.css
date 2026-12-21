@@ -173,84 +173,6 @@ body {
   color: var(--text-secondary);
 }
 
-.demo-accounts-section {
-  margin-top: 22px;
-}
-
-.demo-divider {
-  position: relative;
-  text-align: center;
-  margin-bottom: 14px;
-}
-
-.demo-divider::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 50%;
-  border-top: 1px solid var(--border-color);
-}
-
-.demo-divider span {
-  position: relative;
-  background: var(--bg-surface);
-  padding: 0 10px;
-  font-size: 0.77rem;
-  font-weight: 600;
-  color: var(--text-muted);
-}
-
-.demo-accounts-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-}
-
-.demo-account-btn {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  padding: 9px 10px;
-  min-height: 54px;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--border-color);
-  background: #f8fafc;
-  color: var(--text-primary);
-  font-family: inherit;
-  text-align: left;
-  cursor: pointer;
-  transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
-}
-
-.demo-account-btn:hover {
-  background: var(--lvl-2-bg);
-  border-color: var(--accent-primary);
-}
-
-.demo-account-info {
-  min-width: 0;
-  flex: 1;
-}
-
-.demo-account-name {
-  display: block;
-  font-size: 0.83rem;
-  font-weight: 700;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.demo-account-meta {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  margin-top: 2px;
-  font-size: 0.72rem;
-  color: var(--text-secondary);
-}
-
 /* ==========================================================================
    AUTHENTICATED HEADER & TOP NAVIGATION
    ========================================================================== */
@@ -2376,8 +2298,7 @@ textarea:focus {
 @media (max-width: 680px) {
   .controls-row,
   .form-row-2,
-  .permissions-grid,
-  .demo-accounts-grid {
+  .permissions-grid {
     grid-template-columns: 1fr;
   }
 
