@@ -1,4 +1,4 @@
-const SHELL_CACHE = 'pulsetask-shell-v4';
+const SHELL_CACHE = 'pulsetask-shell-v5';
 const SHELL_ASSETS = [
   './',
   './index.html',

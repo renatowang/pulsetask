@@ -855,6 +855,7 @@
       <fieldset class="form-group urgency-fieldset">
         <legend>Cor da Lista</legend>
         <div class="color-swatches">
+          <label class="swatch-option"><input type="radio" name="listColor" value="#6366f1" /><span style="background:#6366f1">Índigo</span></label>
           <label class="swatch-option"><input type="radio" name="listColor" value="#dc2626" checked /><span style="background:#dc2626">Vermelho</span></label>
           <label class="swatch-option"><input type="radio" name="listColor" value="#0369a1" /><span style="background:#0369a1">Azul</span></label>
           <label class="swatch-option"><input type="radio" name="listColor" value="#7c3aed" /><span style="background:#7c3aed">Violeta</span></label>
@@ -862,6 +863,13 @@
           <label class="swatch-option"><input type="radio" name="listColor" value="#b45309" /><span style="background:#b45309">Âmbar</span></label>
         </div>
       </fieldset>
+
+      <div class="form-group">
+        <label class="perm-check" for="list-is-personal">
+          <input type="checkbox" id="list-is-personal" />
+          <span>Lista Pessoal / Privada (somente o próprio usuário vê suas tarefas; superiores não veem e administradores só podem excluir sem visualizar)</span>
+        </label>
+      </div>
 
       <div class="modal-footer">
         <button type="button" class="btn btn-ghost" id="btn-cancel-list">Cancelar</button>

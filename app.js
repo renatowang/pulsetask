@@ -275,6 +275,7 @@
     listEditId: document.getElementById('list-edit-id'),
     listNameInput: document.getElementById('list-name'),
     listDescInput: document.getElementById('list-description'),
+    listIsPersonalInput: document.getElementById('list-is-personal'),
     listNameError: document.getElementById('list-name-error'),
     btnSubmitList: document.getElementById('btn-submit-list'),
     btnCloseListDialog: document.getElementById('btn-close-list-dialog'),
@@ -968,10 +969,53 @@
       const opt = document.createElement('option');
       opt.value = String(l.id);
       const access = getCurrentListAccess(l.id);
-      opt.textContent = access === 'read' ? `${l.name} (Somente Leitura)` : l.name;
+      const tags = [];
+      if (l.is_personal) tags.push('Privada');
+      if (access === 'read') tags.push('Somente Leitura');
+      opt.textContent = tags.length > 0 ? `${l.name} (${tags.join(' · ')})` : l.name;
       if (String(l.id) === String(selectedValue)) opt.selected = true;
       selectEl.appendChild(opt);
     });
+  }
+
+  function isPersonalList(listId) {
+    const list = getTaskListById(listId);
+    return Boolean(list && list.is_personal);
+  }
+
+  function canDeleteTask(task) {
+    if (!task || getCurrentListAccess(task.list_id) !== 'write') return false;
+    const isOwnPersonal = isPersonalList(task.list_id) && task.assignee_id === state.authenticatedUserId;
+    return hasPermission('can_delete_tasks') || (isOwnPersonal && hasPermission('can_edit_tasks'));
+  }
+
+  function syncAssigneeForSelectedList(listSelectEl, userSelectEl, preferredUserId) {
+    const listId = Number(listSelectEl.value);
+    const personal = isPersonalList(listId);
+    if (personal) {
+      populateUserSelect(userSelectEl, {
+        allowedIds: new Set([state.authenticatedUserId]),
+        includeTopLevelOption: false,
+        selectedValue: state.authenticatedUserId
+      });
+      userSelectEl.disabled = true;
+      return;
+    }
+
+    const canAssignOthers = hasPermission('can_assign_others');
+    const assignableIds = canAssignOthers
+      ? getPermittedUserIds()
+      : new Set([preferredUserId || state.authenticatedUserId]);
+    const targetId = assignableIds.has(preferredUserId)
+      ? preferredUserId
+      : state.authenticatedUserId;
+
+    populateUserSelect(userSelectEl, {
+      allowedIds: assignableIds,
+      includeTopLevelOption: false,
+      selectedValue: targetId
+    });
+    userSelectEl.disabled = !canAssignOthers;
   }
 
   /* ---------- Roteamento ---------- */
@@ -1105,6 +1149,7 @@
     const readableListIds = new Set(getReadableLists().map((l) => Number(l.id)));
 
     return state.tasks.filter((t) => {
+      if (isPersonalList(t.list_id) && t.assignee_id !== state.authenticatedUserId) return false;
       if (!allowedUsers.has(t.assignee_id)) return false;
       if (!readableListIds.has(Number(t.list_id))) return false;
       if (!ignoreSelectedList && state.selectedListId !== 'all' && Number(t.list_id) !== Number(state.selectedListId)) {
@@ -1453,6 +1498,13 @@
       btn.appendChild(label);
       btn.appendChild(cnt);
 
+      if (list.is_personal) {
+        const priv = document.createElement('span');
+        priv.className = 'list-pill-private';
+        priv.textContent = 'Privada';
+        btn.appendChild(priv);
+      }
+
       if (access === 'read') {
         const ro = document.createElement('span');
         ro.className = 'list-pill-ro';
@@ -1489,8 +1541,16 @@
         left.appendChild(desc);
 
         const right = document.createElement('span');
-        right.className = `right-chip ${access === 'write' ? 'is-allowed' : 'is-denied'}`;
-        right.textContent = access === 'write' ? '✓ Leitura e Escrita' : 'Acesso Somente Leitura nesta Lista';
+        if (list.is_personal) {
+          right.className = `right-chip ${access === 'write' ? 'is-private' : 'is-denied'}`;
+          right.textContent =
+            access === 'write'
+              ? '🔒 Privada · Somente Você Visualiza'
+              : '🔒 Privada · Somente Leitura';
+        } else {
+          right.className = `right-chip ${access === 'write' ? 'is-allowed' : 'is-denied'}`;
+          right.textContent = access === 'write' ? '✓ Leitura e Escrita' : 'Acesso Somente Leitura nesta Lista';
+        }
 
         els.activeListBanner.appendChild(left);
         els.activeListBanner.appendChild(right);
@@ -1511,7 +1571,7 @@
     const canComplete = hasListWrite && hasPermission('can_complete_tasks');
     const canEscalate = hasListWrite && hasPermission('can_escalate_urgency');
     const canEdit = hasListWrite && hasPermission('can_edit_tasks');
-    const canDelete = hasListWrite && hasPermission('can_delete_tasks');
+    const canDelete = canDeleteTask(task);
 
     const checkWrap = document.createElement('label');
     checkWrap.className = 'task-check-wrap' + (!canComplete ? ' is-disabled' : '');
@@ -1549,14 +1609,14 @@
 
     if (list) {
       const listBadge = document.createElement('span');
-      listBadge.className = 'badge badge-list';
+      listBadge.className = list.is_personal ? 'badge badge-private-list' : 'badge badge-list';
       const dot = document.createElement('span');
       dot.className = 'list-dot';
       dot.style.backgroundColor = list.color;
       dot.style.width = '8px';
       dot.style.height = '8px';
       const nm = document.createElement('span');
-      nm.textContent = list.name;
+      nm.textContent = list.is_personal ? `${list.name} · Privada` : list.name;
       listBadge.appendChild(dot);
       listBadge.appendChild(nm);
       badges.appendChild(listBadge);
@@ -1704,7 +1764,12 @@
       writableLists.length > 0 &&
       (state.selectedListId === 'all' || getCurrentListAccess(state.selectedListId) === 'write');
 
-    const canDelete = hasPermission('can_delete_tasks') && writableLists.length > 0;
+    const selectedListForClear = state.selectedListId === 'all' ? null : getTaskListById(state.selectedListId);
+    const canDelete =
+      writableLists.length > 0 &&
+      (hasPermission('can_delete_tasks') ||
+        (hasPermission('can_edit_tasks') &&
+          Boolean(selectedListForClear && selectedListForClear.is_personal && getCurrentListAccess(selectedListForClear.id) === 'write')));
 
     els.btnOpenAddModal.disabled = !canCreateInView;
     els.btnEmptyAdd.classList.toggle('hidden', !canCreateInView);
@@ -1956,7 +2021,20 @@
             btnEdit.setAttribute('aria-label', `Editar usuário ${user.name}`);
             btnEdit.addEventListener('click', () => openUserModal(user.id));
             actions.appendChild(btnEdit);
+          }
 
+          if (hasPermission('can_manage_profiles')) {
+            const btnPurgePersonal = document.createElement('button');
+            btnPurgePersonal.type = 'button';
+            btnPurgePersonal.className = 'btn btn-urgent-outline btn-sm';
+            btnPurgePersonal.textContent = 'Excluir Pessoais';
+            btnPurgePersonal.title = 'Exclui permanentemente as tarefas da lista Pessoal deste usuário sem visualizar o conteúdo';
+            btnPurgePersonal.setAttribute('aria-label', `Excluir tarefas pessoais de ${user.name} sem visualizar`);
+            btnPurgePersonal.addEventListener('click', () => purgeUserPersonalTasks(user));
+            actions.appendChild(btnPurgePersonal);
+          }
+
+          if (canManageUsers) {
             const hasChildren = getUserChildren(user.id).length > 0;
             if (!hasChildren && state.users.length > 1 && !isSelf) {
               const btnDel = document.createElement('button');
@@ -2022,20 +2100,33 @@
       info.appendChild(title);
       info.appendChild(desc);
 
+      const chipsWrap = document.createElement('div');
+      chipsWrap.className = 'managed-list-chips';
+
+      if (list.is_personal) {
+        const privChip = document.createElement('span');
+        privChip.className = 'right-chip is-private';
+        privChip.textContent = '🔒 Privada (Somente Próprio Usuário)';
+        chipsWrap.appendChild(privChip);
+      }
+
       const accessChip = document.createElement('span');
       accessChip.className = `right-chip ${access === 'write' ? 'is-allowed' : 'is-denied'}`;
       accessChip.textContent =
         access === 'write' ? 'Leitura e Escrita' : access === 'read' ? 'Somente Leitura' : 'Oculta';
+      chipsWrap.appendChild(accessChip);
 
       top.appendChild(info);
-      top.appendChild(accessChip);
+      top.appendChild(chipsWrap);
 
       const footer = document.createElement('div');
       footer.className = 'managed-list-footer';
 
       const countSpan = document.createElement('span');
       countSpan.className = 'count-pill';
-      countSpan.textContent = `${activeCount} ${activeCount === 1 ? 'ativa' : 'ativas'} / ${totalCount} no total`;
+      countSpan.textContent = list.is_personal
+        ? `${activeCount} ${activeCount === 1 ? 'sua ativa' : 'suas ativas'} / ${totalCount} ${totalCount === 1 ? 'sua no total' : 'suas no total'}`
+        : `${activeCount} ${activeCount === 1 ? 'ativa' : 'ativas'} / ${totalCount} no total`;
 
       const btns = document.createElement('div');
       btns.className = 'escalate-group';
@@ -2383,20 +2474,10 @@
       selectedValue: defaultListId
     });
 
-    const canAssignOthers = hasPermission('can_assign_others');
-    const assignableIds = canAssignOthers
-      ? getPermittedUserIds()
-      : new Set([state.authenticatedUserId]);
-    const defaultUserId = assignableIds.has(state.selectedUserId)
+    const defaultUserId = hasPermission('can_assign_others')
       ? state.selectedUserId
       : state.authenticatedUserId;
-
-    populateUserSelect(els.taskUserSelect, {
-      allowedIds: assignableIds,
-      includeTopLevelOption: false,
-      selectedValue: defaultUserId
-    });
-    els.taskUserSelect.disabled = !canAssignOthers;
+    syncAssigneeForSelectedList(els.taskListSelect, els.taskUserSelect, defaultUserId);
 
     if (urgentMode) {
       els.addDialogTitle.textContent = 'Nova Tarefa Urgente';
@@ -2438,7 +2519,9 @@
     const urgency = forceCritical ? 5 : getSelectedFormUrgency();
     const deadlineDate = new Date(deadlineVal);
     const listId = Number(els.taskListSelect.value);
-    const assigneeId = hasPermission('can_assign_others')
+    const assigneeId = isPersonalList(listId)
+      ? state.authenticatedUserId
+      : hasPermission('can_assign_others')
       ? els.taskUserSelect.value || state.authenticatedUserId
       : state.authenticatedUserId;
 
@@ -2611,7 +2694,7 @@
 
   async function deleteTask(id) {
     const task = state.tasks.find((t) => String(t.id) === String(id));
-    if (!task || !hasPermission('can_delete_tasks') || getCurrentListAccess(task.list_id) !== 'write') return;
+    if (!canDeleteTask(task)) return;
 
     const applyOffline = (markOffline = true) => {
       if (markOffline) state.isOnline = false;
@@ -2660,17 +2743,9 @@
       selectedValue: task.list_id
     });
 
-    const canAssignOthers = hasPermission('can_assign_others');
-    const assignableIds = canAssignOthers ? getPermittedUserIds() : new Set([task.assignee_id]);
-
     els.editId.value = String(task.id);
     els.editTitle.value = task.title;
-    populateUserSelect(els.editUserSelect, {
-      allowedIds: assignableIds,
-      includeTopLevelOption: false,
-      selectedValue: task.assignee_id
-    });
-    els.editUserSelect.disabled = !canAssignOthers;
+    syncAssigneeForSelectedList(els.editListSelect, els.editUserSelect, task.assignee_id);
     els.editUrgency.value = String(task.urgency);
     els.editUrgency.disabled = !hasPermission('can_escalate_urgency');
     els.editCategory.value = displayCategory(task.category) || 'Trabalho';
@@ -2711,14 +2786,17 @@
       return;
     }
 
+    const targetListId = Number(els.editListSelect.value) || task.list_id;
     const patch = {
       title,
-      list_id: Number(els.editListSelect.value) || task.list_id,
+      list_id: targetListId,
       category: els.editCategory.value,
       deadline: new Date(deadlineVal).toISOString(),
       notes: els.editNotes.value.trim()
     };
-    if (hasPermission('can_assign_others')) {
+    if (isPersonalList(targetListId)) {
+      patch.assignee_id = state.authenticatedUserId;
+    } else if (hasPermission('can_assign_others')) {
       patch.assignee_id = els.editUserSelect.value || task.assignee_id;
     }
     if (hasPermission('can_escalate_urgency')) {
@@ -2778,12 +2856,14 @@
       els.listEditId.value = String(editing.id);
       els.listNameInput.value = editing.name;
       els.listDescInput.value = editing.description || '';
+      if (els.listIsPersonalInput) els.listIsPersonalInput.checked = Boolean(editing.is_personal);
       const radio = els.listForm.querySelector(`input[name="listColor"][value="${editing.color}"]`);
       if (radio) radio.checked = true;
     } else {
       els.listDialogTitle.textContent = 'Criar Nova Lista de Tarefas';
       els.btnSubmitList.textContent = 'Criar Lista';
       els.listEditId.value = '';
+      if (els.listIsPersonalInput) els.listIsPersonalInput.checked = false;
     }
 
     showModalSafe(els.listDialog);
@@ -2797,8 +2877,9 @@
     const editId = els.listEditId.value ? Number(els.listEditId.value) : null;
     const name = els.listNameInput.value.trim();
     const description = els.listDescInput.value.trim();
+    const isPersonal = Boolean(els.listIsPersonalInput && els.listIsPersonalInput.checked);
     const colorEl = els.listForm.querySelector('input[name="listColor"]:checked');
-    const color = colorEl ? colorEl.value : '#0369a1';
+    const color = colorEl ? colorEl.value : isPersonal ? '#6366f1' : '#0369a1';
 
     els.listNameError.textContent = '';
     if (!name) {
@@ -2813,7 +2894,7 @@
         await sb.rest('task_lists', {
           method: 'PATCH',
           query: `id=eq.${editId}`,
-          body: { name, description, color }
+          body: { name, description, color, is_personal: isPersonal }
         });
         showToast(`Lista "${name}" atualizada`);
       } else {
@@ -2826,6 +2907,7 @@
             name,
             description,
             color,
+            is_personal: isPersonal,
             created_by: state.authenticatedUserId
           }
         });
@@ -2865,6 +2947,15 @@
     if (!hasPermission('can_manage_lists') || state.taskLists.length <= 1) return;
     const list = getTaskListById(listId);
     if (!list) return;
+
+    if (
+      list.is_personal &&
+      !window.confirm(
+        `Excluir a lista pessoal "${list.name}"?\n\nTodas as tarefas pessoais de todos os usuários nesta lista serão apagadas permanentemente (sem visualização prévia).`
+      )
+    ) {
+      return;
+    }
 
     try {
       setSyncIndicator(true);
@@ -3009,6 +3100,42 @@
       els.userEmailError.textContent = err.message;
     } finally {
       els.btnSubmitUser.disabled = false;
+    }
+  }
+
+  async function purgeUserPersonalTasks(user) {
+    if (!hasPermission('can_manage_profiles') || !user) return;
+    if (!isConnected()) {
+      showToast('É necessário estar conectado à internet para excluir tarefas pessoais.');
+      return;
+    }
+
+    const confirmed = window.confirm(
+      `Excluir todas as tarefas pessoais de ${user.name}?\n\nPor privacidade, o conteúdo das tarefas pessoais não é exibido. Esta ação remove permanentemente todas as tarefas nas listas Pessoais deste usuário.`
+    );
+    if (!confirmed) return;
+
+    try {
+      setSyncIndicator(true);
+      const res = await sb.invokeFunction('manage-users', {
+        action: 'purge_personal_tasks',
+        target_user_id: user.id
+      });
+      const count = Number(res && res.deletedCount ? res.deletedCount : 0);
+      if (user.id === state.authenticatedUserId) {
+        await syncWorkspaceFromSupabase();
+        renderApp();
+      } else {
+        setSyncIndicator(false);
+      }
+      showToast(
+        count > 0
+          ? `${count} ${count === 1 ? 'tarefa pessoal excluída' : 'tarefas pessoais excluídas'} de ${user.name} (sem visualização).`
+          : `Nenhuma tarefa pessoal encontrada para ${user.name}.`
+      );
+    } catch (err) {
+      setSyncIndicator(false, 'Erro de Sincronização');
+      showToast(`Não foi possível excluir as tarefas pessoais: ${err.message}`);
     }
   }
 
@@ -3399,9 +3526,8 @@
     });
 
     els.btnClearCompleted.addEventListener('click', async () => {
-      if (!hasPermission('can_delete_tasks')) return;
       const removable = getUserAndListScopedTasks().filter(
-        (t) => t.completed && getCurrentListAccess(t.list_id) === 'write'
+        (t) => t.completed && canDeleteTask(t)
       );
       if (removable.length === 0) {
         showToast('Nenhuma tarefa concluída para limpar nas listas editáveis');
@@ -3544,6 +3670,21 @@
     });
 
     // Modais de Nova / Editar Tarefa
+    els.taskListSelect.addEventListener('change', () => {
+      syncAssigneeForSelectedList(
+        els.taskListSelect,
+        els.taskUserSelect,
+        els.taskUserSelect.value || state.selectedUserId
+      );
+    });
+    els.editListSelect.addEventListener('change', () => {
+      syncAssigneeForSelectedList(
+        els.editListSelect,
+        els.editUserSelect,
+        els.editUserSelect.value || state.authenticatedUserId
+      );
+    });
+
     els.taskForm.addEventListener('submit', (e) => {
       e.preventDefault();
       addTask({ forceCritical: false });
