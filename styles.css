@@ -1202,6 +1202,132 @@ body {
   gap: 12px;
 }
 
+.task-date-group-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 14px;
+  padding: 10px 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid #bfdbfe;
+  border-left: 5px solid var(--accent-primary);
+  background: linear-gradient(90deg, #eff6ff 0%, #f8fafc 100%);
+}
+
+.task-date-group-header.is-first {
+  margin-top: 0;
+}
+
+.task-date-group-header.is-past {
+  border-color: #fde68a;
+  border-left-color: #d97706;
+  background: linear-gradient(90deg, #fffbeb 0%, #f8fafc 100%);
+}
+
+.task-date-group-header.is-future {
+  border-color: #99f6e4;
+  border-left-color: #0f766e;
+  background: linear-gradient(90deg, #f0fdfa 0%, #f8fafc 100%);
+}
+
+.task-date-group-main {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.task-date-mini-leaf {
+  width: 42px;
+  min-width: 42px;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid var(--border-color);
+  background: #ffffff;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  flex-shrink: 0;
+}
+
+.mini-leaf-month {
+  width: 100%;
+  padding: 2px 3px;
+  background: var(--accent-primary);
+  color: #ffffff;
+  font-size: 0.58rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  line-height: 1.15;
+}
+
+.task-date-group-header.is-past .mini-leaf-month {
+  background: #d97706;
+}
+
+.task-date-group-header.is-future .mini-leaf-month {
+  background: #0f766e;
+}
+
+.mini-leaf-num {
+  padding: 3px 2px 4px;
+  font-size: 1.02rem;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.task-date-group-title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.task-date-group-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  background: var(--accent-primary);
+  color: #ffffff;
+}
+
+.task-date-group-header.is-past .task-date-group-badge {
+  background: #b45309;
+}
+
+.task-date-group-header.is-future .task-date-group-badge {
+  background: #0f766e;
+}
+
+.task-date-group-title {
+  font-size: 0.96rem;
+  font-weight: 800;
+  color: var(--text-primary);
+}
+
+.task-date-group-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.task-date-focus-btn {
+  min-height: 34px;
+  padding: 0 11px;
+  font-size: 0.79rem;
+}
+
 .task-card {
   background: var(--bg-surface);
   border: 1px solid var(--border-color);

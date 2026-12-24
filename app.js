@@ -1918,18 +1918,25 @@
 
     const visibleTasks = getFilteredAndSortedTasks();
     const totalActiveInScope = scopedTasks.filter((t) => !t.completed).length;
+    const distinctDateKeys =
+      state.dateMode === 'all'
+        ? Array.from(new Set(visibleTasks.map((t) => getTaskDateKey(t)))).sort((a, b) => a.localeCompare(b))
+        : [];
 
     els.resultsMeta.innerHTML = '';
     const datePill = document.createElement('span');
     datePill.className = `results-date-pill ${state.dateMode === 'all' ? 'is-all-dates' : dayMeta.stateClass}`;
     datePill.textContent =
       state.dateMode === 'all'
-        ? '📅 Todas as Datas'
+        ? '📅 Todas as Datas (Agrupado por Dia)'
         : `📅 ${dayMeta.badgeText} · ${formatShortDate(state.selectedDateKey)}`;
 
     const metaTxt = document.createElement('span');
     metaTxt.textContent =
       `Exibindo ${visibleTasks.length} ${visibleTasks.length === 1 ? 'tarefa' : 'tarefas'}` +
+      (state.dateMode === 'all' && distinctDateKeys.length > 0
+        ? ` em ${distinctDateKeys.length} ${distinctDateKeys.length === 1 ? 'data' : 'datas'}`
+        : '') +
       (state.search.trim() ? ` para "${state.search.trim()}"` : '') +
       ` · ${totalActiveInScope} ${totalActiveInScope === 1 ? 'ativa' : 'ativas'} na visão atual`;
 
@@ -1962,16 +1969,94 @@
         els.emptyDesc.textContent = 'Alterne os filtros ou selecione Todas as Listas para ver suas tarefas acessíveis.';
         els.btnEmptyAction.textContent = 'Mostrar Todas as Tarefas';
       }
-      els.btnEmptyAdd.textContent =
-        state.dateMode === 'day'
-          ? `Nova Tarefa para ${formatShortDate(state.selectedDateKey)}`
-          : 'Nova Tarefa';
       return;
     }
 
     els.emptyState.classList.add('hidden');
     const frag = document.createDocumentFragment();
-    visibleTasks.forEach((task) => frag.appendChild(createTaskCardElement(task)));
+
+    if (state.dateMode === 'all') {
+      const groupedByDate = new Map();
+      visibleTasks.forEach((task) => {
+        const key = getTaskDateKey(task);
+        if (!groupedByDate.has(key)) groupedByDate.set(key, []);
+        groupedByDate.get(key).push(task);
+      });
+
+      distinctDateKeys.forEach((dateKey, groupIndex) => {
+        const groupTasks = groupedByDate.get(dateKey) || [];
+        const groupMeta = getDayRelationMeta(dateKey);
+        const groupActive = groupTasks.filter((t) => !t.completed).length;
+        const groupUrgent = groupTasks.filter((t) => !t.completed && (t.urgency >= 4 || isOverdue(t))).length;
+
+        const headerLi = document.createElement('li');
+        headerLi.className = `task-date-group-header ${groupMeta.stateClass}${groupIndex === 0 ? ' is-first' : ''}`;
+
+        const left = document.createElement('div');
+        left.className = 'task-date-group-main';
+
+        const miniLeaf = document.createElement('span');
+        miniLeaf.className = 'task-date-mini-leaf';
+        miniLeaf.setAttribute('aria-hidden', 'true');
+        miniLeaf.innerHTML = `<span class="mini-leaf-month">${groupMeta.monthShort}</span><span class="mini-leaf-num">${groupMeta.dayNum}</span>`;
+
+        const textWrap = document.createElement('div');
+        textWrap.className = 'task-date-group-text';
+
+        const titleRow = document.createElement('div');
+        titleRow.className = 'task-date-group-title-row';
+
+        const relPill = document.createElement('span');
+        relPill.className = 'task-date-group-badge';
+        relPill.textContent = groupMeta.badgeText;
+
+        const fullDateEl = document.createElement('strong');
+        fullDateEl.className = 'task-date-group-title';
+        fullDateEl.textContent = groupMeta.fullDateLabel;
+
+        titleRow.appendChild(relPill);
+        titleRow.appendChild(fullDateEl);
+        textWrap.appendChild(titleRow);
+
+        left.appendChild(miniLeaf);
+        left.appendChild(textWrap);
+
+        const right = document.createElement('div');
+        right.className = 'task-date-group-actions';
+
+        const countPill = document.createElement('span');
+        countPill.className = 'count-pill' + (groupUrgent > 0 ? ' has-urgent' : '');
+        countPill.textContent =
+          `${groupTasks.length} ${groupTasks.length === 1 ? 'tarefa' : 'tarefas'}` +
+          (groupActive > 0 && groupActive !== groupTasks.length ? ` (${groupActive} ${groupActive === 1 ? 'ativa' : 'ativas'})` : '');
+
+        const btnFocusDay = document.createElement('button');
+        btnFocusDay.type = 'button';
+        btnFocusDay.className = 'btn btn-ghost btn-sm task-date-focus-btn';
+        btnFocusDay.textContent = 'Abrir Dia →';
+        btnFocusDay.setAttribute('aria-label', `Filtrar apenas tarefas de ${groupMeta.fullDateLabel}`);
+        btnFocusDay.addEventListener('click', () => {
+          const d = parseDateKey(dateKey);
+          state.selectedDateKey = dateKey;
+          state.viewYear = d.getFullYear();
+          state.viewMonth = d.getMonth();
+          state.dateMode = 'day';
+          renderTasksPage();
+        });
+
+        right.appendChild(countPill);
+        right.appendChild(btnFocusDay);
+
+        headerLi.appendChild(left);
+        headerLi.appendChild(right);
+        frag.appendChild(headerLi);
+
+        groupTasks.forEach((task) => frag.appendChild(createTaskCardElement(task)));
+      });
+    } else {
+      visibleTasks.forEach((task) => frag.appendChild(createTaskCardElement(task)));
+    }
+
     els.taskList.appendChild(frag);
   }
 
