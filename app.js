@@ -130,6 +130,14 @@
     // Task Queue Page
     tasksPageHeading: document.getElementById('tasks-page-heading'),
     queueScopeSubtitle: document.getElementById('queue-scope-subtitle'),
+    queueDaySpotlight: document.getElementById('queue-day-spotlight'),
+    queueDayLeafMonth: document.getElementById('queue-day-leaf-month'),
+    queueDayLeafNum: document.getElementById('queue-day-leaf-num'),
+    queueDayKicker: document.getElementById('queue-day-kicker'),
+    queueDayRelative: document.getElementById('queue-day-relative'),
+    queueDayTitle: document.getElementById('queue-day-title'),
+    queueDaySummary: document.getElementById('queue-day-summary'),
+    queueDatePicker: document.getElementById('queue-date-picker'),
     btnOpenAddModal: document.getElementById('btn-open-add-modal'),
     btnClearCompleted: document.getElementById('btn-clear-completed'),
     queueListsBar: document.getElementById('queue-lists-bar'),
@@ -344,6 +352,49 @@
       day: 'numeric',
       month: 'short'
     });
+  }
+
+  function getDayRelationMeta(dateKey) {
+    const date = parseDateKey(dateKey);
+    const todayDate = parseDateKey(toDateKey(new Date()));
+    const diffDays = Math.round((date.getTime() - todayDate.getTime()) / 86400000);
+
+    let stateClass = 'is-today';
+    let badgeText = 'Hoje';
+    if (diffDays === 1) {
+      stateClass = 'is-future';
+      badgeText = 'Amanhã';
+    } else if (diffDays === -1) {
+      stateClass = 'is-past';
+      badgeText = 'Ontem';
+    } else if (diffDays > 1) {
+      stateClass = 'is-future';
+      badgeText = `Em ${diffDays} dias`;
+    } else if (diffDays < -1) {
+      stateClass = 'is-past';
+      badgeText = `Há ${Math.abs(diffDays)} dias`;
+    }
+
+    const rawFull = date.toLocaleDateString(LOCALE, {
+      weekday: 'long',
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric'
+    });
+    const fullDateLabel = rawFull.charAt(0).toUpperCase() + rawFull.slice(1);
+    const monthShort = date
+      .toLocaleDateString(LOCALE, { month: 'short' })
+      .replace(/\./g, '')
+      .toUpperCase();
+
+    return {
+      diffDays,
+      stateClass,
+      badgeText,
+      fullDateLabel,
+      monthShort,
+      dayNum: pad(date.getDate())
+    };
   }
 
   function formatRelativeDeadline(isoString, completed) {
@@ -1814,23 +1865,85 @@
     const selectedUser = getUserById(state.selectedUserId);
     const scopeSize = getActiveViewUserIds().size;
     const selectedList = state.selectedListId === 'all' ? null : getTaskListById(state.selectedListId);
+    const dayMeta = getDayRelationMeta(state.selectedDateKey);
 
     els.tasksPageHeading.textContent =
       state.dateMode === 'day'
-        ? `Fila de Tarefas · ${formatDayHeading(state.selectedDateKey)}`
+        ? `Fila de Tarefas · ${dayMeta.diffDays === 0 ? 'Hoje' : formatShortDate(state.selectedDateKey)}`
         : 'Fila de Tarefas · Todas as Datas';
 
     els.queueScopeSubtitle.textContent =
       `Lista: ${selectedList ? selectedList.name : 'Todas as Listas Acessíveis'} · ` +
       `Usuário: ${selectedUser ? selectedUser.name : ''}${scopeSize > 1 ? ` e ${scopeSize - 1} subordinados` : ''}`;
 
+    const dayTasksInScope = listAndUserTasks.filter((t) => getTaskDateKey(t) === state.selectedDateKey);
+    const dayActiveCount = dayTasksInScope.filter((t) => !t.completed).length;
+    const dayUrgentCount = dayTasksInScope.filter((t) => !t.completed && t.urgency >= 4).length;
+    const totalAllActive = listAndUserTasks.filter((t) => !t.completed).length;
+
+    if (els.queueDatePicker) {
+      els.queueDatePicker.value = state.selectedDateKey;
+    }
+
+    if (els.queueDaySpotlight) {
+      els.queueDaySpotlight.classList.remove('is-today', 'is-past', 'is-future', 'is-all-dates');
+      if (state.dateMode === 'all') {
+        els.queueDaySpotlight.classList.add('is-all-dates');
+        els.queueDayLeafMonth.textContent = 'TODAS';
+        els.queueDayLeafNum.textContent = '∞';
+        els.queueDayKicker.textContent = 'Modo de visualização';
+        els.queueDayRelative.textContent = 'Todas as Datas';
+        els.queueDayTitle.textContent = 'Exibindo tarefas de todas as datas';
+        els.queueDaySummary.textContent =
+          totalAllActive === 0
+            ? 'Nenhuma tarefa ativa nas listas selecionadas.'
+            : `${totalAllActive} ${totalAllActive === 1 ? 'tarefa ativa' : 'tarefas ativas'} no total · clique em "Dia Selecionado" ou escolha uma data para filtrar por dia.`;
+      } else {
+        els.queueDaySpotlight.classList.add(dayMeta.stateClass);
+        els.queueDayLeafMonth.textContent = dayMeta.monthShort;
+        els.queueDayLeafNum.textContent = dayMeta.dayNum;
+        els.queueDayKicker.textContent = 'Lista de tarefas do dia';
+        els.queueDayRelative.textContent = dayMeta.badgeText;
+        els.queueDayTitle.textContent = dayMeta.fullDateLabel;
+        els.queueDaySummary.textContent =
+          dayTasksInScope.length === 0
+            ? 'Nenhuma tarefa agendada para este dia nas listas selecionadas.'
+            : `${dayActiveCount} ${dayActiveCount === 1 ? 'ativa' : 'ativas'}${dayUrgentCount > 0 ? ` (${dayUrgentCount} ${dayUrgentCount === 1 ? 'urgente' : 'urgentes'})` : ''} · ${dayTasksInScope.length} no total neste dia.`;
+      }
+    }
+
+    const isViewingToday = state.dateMode === 'day' && dayMeta.diffDays === 0;
+    els.btnQueueToday.classList.toggle('is-highlight', !isViewingToday);
+    els.btnQueueToday.textContent = isViewingToday ? 'Hoje ✓' : 'Ir para Hoje';
+
     const visibleTasks = getFilteredAndSortedTasks();
     const totalActiveInScope = scopedTasks.filter((t) => !t.completed).length;
 
-    els.resultsMeta.textContent =
+    els.resultsMeta.innerHTML = '';
+    const datePill = document.createElement('span');
+    datePill.className = `results-date-pill ${state.dateMode === 'all' ? 'is-all-dates' : dayMeta.stateClass}`;
+    datePill.textContent =
+      state.dateMode === 'all'
+        ? '📅 Todas as Datas'
+        : `📅 ${dayMeta.badgeText} · ${formatShortDate(state.selectedDateKey)}`;
+
+    const metaTxt = document.createElement('span');
+    metaTxt.textContent =
       `Exibindo ${visibleTasks.length} ${visibleTasks.length === 1 ? 'tarefa' : 'tarefas'}` +
       (state.search.trim() ? ` para "${state.search.trim()}"` : '') +
       ` · ${totalActiveInScope} ${totalActiveInScope === 1 ? 'ativa' : 'ativas'} na visão atual`;
+
+    els.resultsMeta.appendChild(datePill);
+    els.resultsMeta.appendChild(metaTxt);
+
+    if (els.btnEmptyAdd) {
+      els.btnEmptyAdd.textContent =
+        state.dateMode === 'day'
+          ? dayMeta.diffDays === 0
+            ? 'Nova Tarefa para Hoje'
+            : `Nova Tarefa para ${formatShortDate(state.selectedDateKey)}`
+          : 'Nova Tarefa';
+    }
 
     els.taskList.innerHTML = '';
 
@@ -3460,6 +3573,19 @@
       state.dateMode = 'day';
       renderTasksPage();
     });
+
+    if (els.queueDatePicker) {
+      els.queueDatePicker.addEventListener('change', (e) => {
+        const val = e.target.value;
+        if (!val || !/^\d{4}-\d{2}-\d{2}$/.test(val)) return;
+        const picked = parseDateKey(val);
+        state.selectedDateKey = val;
+        state.viewYear = picked.getFullYear();
+        state.viewMonth = picked.getMonth();
+        state.dateMode = 'day';
+        renderTasksPage();
+      });
+    }
 
     els.btnModeDay.addEventListener('click', () => {
       state.dateMode = 'day';

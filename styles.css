@@ -781,6 +781,187 @@ body {
 /* ==========================================================================
    PAGE 3: TASK QUEUE PAGE
    ========================================================================== */
+.queue-day-spotlight {
+  background: linear-gradient(135deg, #eff6ff 0%, #ffffff 55%);
+  border: 1.5px solid #bfdbfe;
+  border-left: 5px solid var(--accent-primary);
+  border-radius: var(--radius-lg);
+  padding: 16px 20px;
+  margin-bottom: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  box-shadow: var(--shadow-sm);
+  transition: border-color 0.16s ease, background 0.16s ease;
+}
+
+.queue-day-spotlight.is-past {
+  background: linear-gradient(135deg, #fffbeb 0%, #ffffff 55%);
+  border-color: #fde68a;
+  border-left-color: #d97706;
+}
+
+.queue-day-spotlight.is-future {
+  background: linear-gradient(135deg, #f0fdfa 0%, #ffffff 55%);
+  border-color: #99f6e4;
+  border-left-color: #0f766e;
+}
+
+.queue-day-spotlight.is-all-dates {
+  background: linear-gradient(135deg, #f1f5f9 0%, #ffffff 55%);
+  border-color: #cbd5e1;
+  border-left-color: #334155;
+}
+
+.day-spotlight-main {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+}
+
+.day-leaf {
+  width: 62px;
+  min-width: 62px;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid var(--border-color);
+  background: #ffffff;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  flex-shrink: 0;
+}
+
+.day-leaf-month {
+  width: 100%;
+  padding: 3px 4px;
+  background: var(--accent-primary);
+  color: #ffffff;
+  font-size: 0.67rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  line-height: 1.2;
+}
+
+.queue-day-spotlight.is-past .day-leaf-month {
+  background: #d97706;
+}
+
+.queue-day-spotlight.is-future .day-leaf-month {
+  background: #0f766e;
+}
+
+.queue-day-spotlight.is-all-dates .day-leaf-month {
+  background: #334155;
+}
+
+.day-leaf-num {
+  padding: 5px 4px 6px;
+  font-size: 1.55rem;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.day-spotlight-info {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.day-spotlight-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.day-spotlight-kicker {
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-secondary);
+}
+
+.day-relative-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 0.73rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  background: var(--accent-primary);
+  color: #ffffff;
+}
+
+.queue-day-spotlight.is-past .day-relative-badge {
+  background: #b45309;
+}
+
+.queue-day-spotlight.is-future .day-relative-badge {
+  background: #0f766e;
+}
+
+.queue-day-spotlight.is-all-dates .day-relative-badge {
+  background: #334155;
+}
+
+.day-spotlight-title {
+  font-size: 1.22rem;
+  font-weight: 800;
+  color: var(--text-primary);
+  line-height: 1.25;
+}
+
+.day-spotlight-summary {
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+  font-weight: 500;
+}
+
+.day-spotlight-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.day-date-input {
+  width: auto !important;
+  min-height: 40px !important;
+  padding: 6px 10px !important;
+  font-size: 0.85rem !important;
+  font-weight: 700;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.cal-today-btn.is-highlight {
+  background: var(--accent-primary);
+  border-color: var(--accent-primary);
+  color: #ffffff;
+}
+
+.cal-today-btn.is-highlight:hover {
+  background: var(--accent-primary-hover);
+  border-color: var(--accent-primary-hover);
+}
+
+.filter-bar-inline {
+  margin-bottom: 0;
+}
+
 .stats-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -970,10 +1151,45 @@ body {
 }
 
 .results-meta {
-  font-size: 0.85rem;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 0.86rem;
   color: var(--text-secondary);
-  margin: 0 4px 10px;
+  margin: 0 4px 12px;
   font-weight: 500;
+}
+
+.results-date-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  background: #eff6ff;
+  color: #1d4ed8;
+  border: 1px solid #bfdbfe;
+}
+
+.results-date-pill.is-past {
+  background: #fffbeb;
+  color: #b45309;
+  border-color: #fde68a;
+}
+
+.results-date-pill.is-future {
+  background: #f0fdfa;
+  color: #0f766e;
+  border-color: #99f6e4;
+}
+
+.results-date-pill.is-all-dates {
+  background: #f1f5f9;
+  color: #334155;
+  border-color: #cbd5e1;
 }
 
 /* Task Cards */
@@ -1667,6 +1883,7 @@ input[type="text"],
 input[type="email"],
 input[type="password"],
 input[type="search"],
+input[type="date"],
 input[type="datetime-local"],
 select,
 textarea {

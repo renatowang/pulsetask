@@ -259,6 +259,37 @@
           </div>
         </div>
 
+        <!-- Destaque do Dia Exibido na Fila -->
+        <div class="queue-day-spotlight is-today" id="queue-day-spotlight" aria-live="polite">
+          <div class="day-spotlight-main">
+            <div class="day-leaf" aria-hidden="true">
+              <span class="day-leaf-month" id="queue-day-leaf-month">DEZ</span>
+              <span class="day-leaf-num" id="queue-day-leaf-num">24</span>
+            </div>
+            <div class="day-spotlight-info">
+              <div class="day-spotlight-eyebrow">
+                <span class="day-spotlight-kicker" id="queue-day-kicker">Exibindo lista do dia</span>
+                <span class="day-relative-badge" id="queue-day-relative">Hoje</span>
+              </div>
+              <div class="day-spotlight-title" id="queue-day-title">Quinta-feira, 24 de dezembro de 2026</div>
+              <div class="day-spotlight-summary" id="queue-day-summary"></div>
+            </div>
+          </div>
+
+          <div class="day-spotlight-controls">
+            <div class="day-stepper" role="group" aria-label="Navegação por dia">
+              <button type="button" class="cal-nav-btn" id="btn-queue-prev-day" title="Dia anterior" aria-label="Dia anterior">&lsaquo;</button>
+              <input type="date" id="queue-date-picker" class="day-date-input" aria-label="Escolher data da fila de tarefas" />
+              <button type="button" class="cal-nav-btn" id="btn-queue-next-day" title="Próximo dia" aria-label="Próximo dia">&rsaquo;</button>
+              <button type="button" class="cal-today-btn" id="btn-queue-today">Ir para Hoje</button>
+            </div>
+            <div class="date-mode-toggle" role="group" aria-label="Modo de período">
+              <button type="button" class="mode-pill active" id="btn-mode-day" aria-pressed="true">Dia Selecionado</button>
+              <button type="button" class="mode-pill" id="btn-mode-all" aria-pressed="false">Todas as Datas</button>
+            </div>
+          </div>
+        </div>
+
         <!-- Barra de Seleção de Listas de Tarefas -->
         <div class="task-lists-bar" id="queue-lists-bar" role="group" aria-label="Filtrar por lista de tarefas"></div>
 
@@ -292,14 +323,12 @@
         <!-- Barra de Controles da Fila -->
         <div class="list-toolbar">
           <div class="queue-date-user-bar">
-            <div class="day-stepper" role="group" aria-label="Navegação por dia">
-              <button type="button" class="cal-nav-btn" id="btn-queue-prev-day" aria-label="Dia anterior">&lsaquo;</button>
-              <button type="button" class="cal-today-btn" id="btn-queue-today">Hoje</button>
-              <button type="button" class="cal-nav-btn" id="btn-queue-next-day" aria-label="Próximo dia">&rsaquo;</button>
-              <div class="date-mode-toggle date-mode-inline" role="group" aria-label="Modo de período">
-                <button type="button" class="mode-pill active" id="btn-mode-day" aria-pressed="true">Dia Selecionado</button>
-                <button type="button" class="mode-pill" id="btn-mode-all" aria-pressed="false">Todas as Datas</button>
-              </div>
+            <div class="filter-bar filter-bar-inline" role="tablist" aria-label="Filtrar tarefas por status">
+              <button type="button" class="filter-tab active" role="tab" aria-selected="true" data-filter="active">Ativas</button>
+              <button type="button" class="filter-tab" role="tab" aria-selected="false" data-filter="urgent">Urgentes e Críticas</button>
+              <button type="button" class="filter-tab" role="tab" aria-selected="false" data-filter="overdue">Atrasadas</button>
+              <button type="button" class="filter-tab" role="tab" aria-selected="false" data-filter="completed">Concluídas</button>
+              <button type="button" class="filter-tab" role="tab" aria-selected="false" data-filter="all">Todas</button>
             </div>
 
             <div class="queue-user-scope">
@@ -312,14 +341,6 @@
                 <span>Subordinados</span>
               </label>
             </div>
-          </div>
-
-          <div class="filter-bar" role="tablist" aria-label="Filtrar tarefas por status">
-            <button type="button" class="filter-tab active" role="tab" aria-selected="true" data-filter="active">Ativas</button>
-            <button type="button" class="filter-tab" role="tab" aria-selected="false" data-filter="urgent">Urgentes e Críticas</button>
-            <button type="button" class="filter-tab" role="tab" aria-selected="false" data-filter="overdue">Atrasadas</button>
-            <button type="button" class="filter-tab" role="tab" aria-selected="false" data-filter="completed">Concluídas</button>
-            <button type="button" class="filter-tab" role="tab" aria-selected="false" data-filter="all">Todas</button>
           </div>
 
           <div class="controls-row">
